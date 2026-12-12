@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ff85b3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>Puzi — Мой питомец</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body, #app {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: #1a1025;
+    color: #fff;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  #app {
+    position: relative;
+    isolation: isolate;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  button {
+    color: inherit;
+    font: inherit;
+  }
+
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #ffb6d5 0%, #ff7eb3 65%, #e85895 100%);
+    transition: opacity .4s ease;
+  }
+
+  #start-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .logo-title {
+    margin-bottom: 12px;
+    color: #fff;
+    font-size: clamp(64px, 14vw, 130px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    text-shadow: 0 6px 0 #d64584, 0 12px 24px rgba(140, 20, 75, .35);
+    animation: floatTitle 2.8s ease-in-out infinite;
+  }
+
+  .logo-sub {
+    margin-bottom: 32px;
+    color: #fff0f7;
+    font-size: 16px;
+    font-weight: 600;
+    text-shadow: 0 2px 6px rgba(140, 20, 75, .25);
+  }
+
+  #start-btn {
+    padding: 16px 54px;
+    border: 0;
+    border-radius: 50px;
+    background: #fff;
+    box-shadow: 0 8px 0 #d64584, 0 14px 25px rgba(0, 0, 0, .2);
+    color: #e64980;
+    cursor: pointer;
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  #start-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 4px 0 #d64584, 0 8px 15px rgba(0, 0, 0, .2);
+  }
+
+  #hud-top {
+    position: absolute;
+    z-index: 10;
+    top: max(10px, env(safe-area-inset-top));
+    right: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .stats-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    border-radius: 20px;
+    background: rgba(25, 18, 38, .68);
+    backdrop-filter: blur(6px);
+  }
+
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .stat-bar {
+    width: 48px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .2);
+  }
+
+  .stat-fill {
+    width: 80%;
+    height: 100%;
+    border-radius: 4px;
+    transition: width .3s ease;
+  }
+
+  .top-controls {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .mini-btn, .dock-btn, .ctrl-btn, .race-exit, .sub-item {
+    border: 1px solid rgba(255, 255, 255, .25);
+    cursor: pointer;
+  }
+
+  .mini-btn {
+    display: flex;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(25, 18, 38, .72);
+    font-size: 18px;
+  }
+
+  #dock-bottom {
+    position: absolute;
+    z-index: 12;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 50%;
+    display: flex;
+    max-width: 96vw;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 12px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 28px;
+    background: rgba(25, 18, 38, .8);
+    backdrop-filter: blur(8px);
+    scrollbar-width: none;
+  }
+
+  #dock-bottom::-webkit-scrollbar { display: none; }
+
+  .dock-btn {
+    display: flex;
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, .15);
+    border-radius: 50%;
+    background: linear-gradient(145deg, #3b2d54, #281e3b);
+    font-size: 22px;
+    transition: transform .12s, border-color .2s;
+  }
+
+  .dock-btn:active { transform: scale(.9); }
+
+  #sub-menu {
+    position: absolute;
+    z-index: 15;
+    bottom: 76px;
+    left: 50%;
+    display: none;
+    max-width: 94vw;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(255, 133, 179, .45);
+    border-radius: 22px;
+    background: rgba(28, 20, 44, .94);
+    backdrop-filter: blur(8px);
+  }
+
+  #sub-menu.open { display: flex; }
+
+  .sub-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sub-item:active { background: #ff85b3; color: #1a1025; }
+
+  #toast {
+    position: absolute;
+    z-index: 20;
+    top: 72px;
+    left: 50%;
+    max-width: 90vw;
+    padding: 9px 16px;
+    transform: translate(-50%, -8px);
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 18px;
+    background: rgba(25, 18, 38, .88);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    text-align: center;
+  }
+
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  #race-ui {
+    position: absolute;
+    z-index: 16;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+
+  #race-ui.active { display: block; }
+
+  .race-top {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: 14px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .race-score {
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 158, 196, .35);
+    border-radius: 20px;
+    background: rgba(15, 12, 28, .82);
+    color: #ff9ec4;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .race-exit {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 20px;
+    background: #ff5c8a;
+    font-size: 14px;
+    font-weight: 700;
+    pointer-events: auto;
+  }
+
+  .race-controls {
+    position: absolute;
+    right: 20px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 20px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .race-pad { display: flex; gap: 14px; pointer-events: auto; }
+
+  .ctrl-btn {
+    display: flex;
+    width: 64px;
+    height: 64px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, .35);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: 26px;
+    touch-action: none;
+  }
+
+  .ctrl-btn:active, .ctrl-btn.pressed { background: rgba(255, 133, 179, .5); }
+
+  @keyframes floatTitle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @media (max-width: 560px) {
+    #hud-top { right: 7px; left: 7px; gap: 4px; }
+    .stats-group { gap: 5px 7px; padding: 6px 8px; }
+    .stat-bar { width: 34px; }
+    .stat-item { gap: 3px; font-size: 11px; }
+    .dock-btn { width: 42px; min-width: 42px; height: 42px; }
+    #dock-bottom { gap: 6px; padding: 7px 9px; }
+    .ctrl-btn { width: 56px; height: 56px; }
+    .race-controls { right: 12px; left: 12px; }
+    .race-pad { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+  <canvas id="game" aria-label="Комната с питомцем Puzi"></canvas>
+
+  <section id="start-screen" aria-label="Начало игры">
+    <div class="logo-title">Puzi</div>
+    <div class="logo-sub">Твой уютный питомец</div>
+    <button id="start-btn" type="button">Старт</button>
+  </section>
+
+  <div id="hud-top">
+    <div class="stats-group" aria-label="Состояние питомца">
+      <div class="stat-item" title="Сытость">🍖 <div class="stat-bar"><div id="bar-hunger" class="stat-fill" style="background:#ff9f43"></div></div></div>
+      <div class="stat-item" title="Настроение">💖 <div class="stat-bar"><div id="bar-happy" class="stat-fill" style="background:#ff6b81"></div></div></div>
+      <div class="stat-item" title="Энергия">⚡ <div class="stat-bar"><div id="bar-energy" class="stat-fill" style="background:#54a0ff"></div></div></div>
+      <div class="stat-item" title="Чистота">🫧 <div class="stat-bar"><div id="bar-clean" class="stat-fill" style="background:#1dd1a1"></div></div></div>
+      <div class="stat-item" title="Туалет">🚽 <div class="stat-bar"><div id="bar-toilet" class="stat-fill" style="background:#feca57"></div></div></div>
+    </div>
+    <div class="top-controls">
+      <button id="btn-music" class="mini-btn" type="button" title="Включить или выключить музыку" aria-label="Музыка">🎵</button>
+    </div>
+  </div>
+
+  <div id="sub-menu" aria-live="polite"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <nav id="dock-bottom" aria-label="Действия">
+    <button class="dock-btn" data-action="feed" title="Еда" aria-label="Еда">🍔</button>
+    <button class="dock-btn" data-action="ball" title="Мячик" aria-label="Мячик">⚽</button>
+    <button class="dock-btn" data-action="hug" title="Обнять" aria-label="Обнять">🐾</button>
+    <button class="dock-btn" data-action="kiss" title="Поцеловать" aria-label="Поцеловать">💋</button>
+    <button class="dock-btn" data-action="wash" title="Помыть" aria-label="Помыть">🚿</button>
+    <button class="dock-btn" data-action="toilet" title="Туалет" aria-label="Туалет">🚽</button>
+    <button class="dock-btn" data-action="sleep" title="Сон" aria-label="Сон">🌙</button>
+    <button class="dock-btn" data-action="clothes" title="Одежда" aria-label="Одежда">👕</button>
+    <button class="dock-btn" data-action="room" title="Комната" aria-label="Комната">🏠</button>
+    <button class="dock-btn" data-action="race" title="Гонки" aria-label="Гонки">🛞</button>
+  </nav>
+
+  <section id="race-ui" aria-label="Управление гонкой">
+    <div class="race-top">
+      <div class="race-score" id="race-score">Дистанция: 0 м</div>
+      <button class="race-exit" id="race-exit" type="button">В комнату ✕</button>
+    </div>
+    <div class="race-controls">
+      <div class="race-pad">
+        <button class="ctrl-btn" id="btn-left" type="button" aria-label="Влево">◀</button>
+        <button class="ctrl-btn" id="btn-right" type="button" aria-label="Вправо">▶</button>
+      </div>
+      <div class="race-pad">
+        <button class="ctrl-btn" id="btn-brake" type="button" aria-label="Тормоз">▼</button>
+        <button class="ctrl-btn" id="btn-gas" type="button" aria-label="Газ">▲</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const startScreen = document.getElementById("start-screen");
+  const submenu = document.getElementById("sub-menu");
+  const raceUi = document.getElementById("race-ui");
+  const toast = document.getElementById("toast");
+  const SAVE_KEY = "puzi-pet-save-v1";
+  const defaults = { hunger: 80, happy: 85, energy: 90, clean: 85, toilet: 85, room: 0, outfit: 0 };
+  const rooms = [
+    { name: "Уютная комната", wall: ["#ffd7e8", "#f7b8d2"], floor: "#c986a6", rug: "#ff9fca" },
+    { name: "Летний сад", wall: ["#b8f1d0", "#87dcb5"], floor: "#68b889", rug: "#9ce3a2" },
+    { name: "Звёздная ночь", wall: ["#28254f", "#514170"], floor: "#28213d", rug: "#8e79b8" }
+  ];
+  const outfits = [
+    { name: "Без одежды", color: null },
+    { name: "Розовый свитер", color: "#ff75ac" },
+    { name: "Голубая накидка", color: "#54a0ff" },
+    { name: "Золотая корона", color: "#feca57" }
+  ];
+  const state = {
+    ...defaults,
+    playing: false,
+    mode: "room",
+    startedAt: Date.now(),
+    petX: .5,
+    petY: .68,
+    petTargetX: .5,
+    petTargetY: .68,
+    petBounce: 0,
+    expression: "happy",
+    expressionUntil: 0,
+    sleeping: false,
+    musicOn: false,
+    distance: 0,
+    speed: 0,
+    lane: 0,
+    obstacles: [],
+    raceTime: 0,
+    keys: { left: false, right: false, gas: false, brake: false },
+    lastFrame: 0,
+    toastTimer: 0,
+    lastDecay: Date.now()
+  };
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let pixelRatio = 1;
+  let audioContext = null;
+  let musicTimer = null;
+  let obstacleTimer = 0;
+
+  function loadSave() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return;
+      for (const key of ["hunger", "happy", "energy", "clean", "toilet"]) {
+        const value = Number(saved[key]);
+        if (Number.isFinite(value)) state[key] = clamp(value, 0, 100);
+      }
+      if (Number.isInteger(saved.room)) state.room = clamp(saved.room, 0, rooms.length - 1);
+      if (Number.isInteger(saved.outfit)) state.outfit = clamp(saved.outfit, 0, outfits.length - 1);
+      if (Number.isFinite(saved.savedAt)) {
+        const elapsedMinutes = Math.min(24 * 60, Math.max(0, (Date.now() - saved.savedAt) / 60000));
+        state.hunger = clamp(state.hunger - elapsedMinutes * .16, 0, 100);
+        state.happy = clamp(state.happy - elapsedMinutes * .08, 0, 100);
+        state.energy = clamp(state.energy - elapsedMinutes * .04, 0, 100);
+        state.clean = clamp(state.clean - elapsedMinutes * .06, 0, 100);
+        state.toilet = clamp(state.toilet - elapsedMinutes * .1, 0, 100);
+      }
+    } catch (error) {
+      console.warn("Не удалось загрузить сохранение Puzi:", error);
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        hunger: state.hunger,
+        happy: state.happy,
+        energy: state.energy,
+        clean: state.clean,
+        toilet: state.toilet,
+        room: state.room,
+        outfit: state.outfit,
+        savedAt: Date.now()
+      }));
+    } catch (error) {
+      console.warn("Не удалось сохранить игру Puzi:", error);
+    }
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  function setExpression(expression, duration = 1400) {
+    state.expression = expression;
+    state.expressionUntil = performance.now() + duration;
+    state.petBounce = Math.max(state.petBounce, .75);
+  }
+
+  function updateHud() {
+    for (const key of ["hunger", "happy", "energy", "clean", "toilet"]) {
+      document.getElementById(`bar-${key}`).style.width = `${state[key]}%`;
+    }
+  }
+
+  function changeStats(changes) {
+    for (const [key, amount] of Object.entries(changes)) {
+      if (key in defaults && key !== "room" && key !== "outfit") {
+        state[key] = clamp(state[key] + amount, 0, 100);
+      }
+    }
+    updateHud();
+    save();
+  }
+
+  function roundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  }
+
+  function drawRoom() {
+    const room = rooms[state.room];
+    const floorY = height * .77;
+    const wall = ctx.createLinearGradient(0, 0, 0, floorY);
+    wall.addColorStop(0, room.wall[0]);
+    wall.addColorStop(1, room.wall[1]);
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, width, floorY);
+
+    ctx.fillStyle = "rgba(255,255,255,.16)";
+    for (let i = 0; i < 9; i++) {
+      const x = (i * 137 + 55) % width;
+      const y = 55 + (i * 83) % Math.max(100, floorY - 100);
+      ctx.beginPath();
+      ctx.arc(x, y, i % 3 === 0 ? 3 : 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = room.floor;
+    ctx.fillRect(0, floorY, width, height - floorY);
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(0, floorY, width, 3);
+
+    const windowX = width * .12;
+    const windowY = height * .13;
+    const windowW = Math.min(150, width * .25);
+    const windowH = Math.min(175, height * .24);
+    roundedRect(windowX, windowY, windowW, windowH, 16);
+    ctx.fillStyle = "rgba(255,255,255,.68)";
+    ctx.fill();
+    ctx.save();
+    roundedRect(windowX + 7, windowY + 7, windowW - 14, windowH - 14, 11);
+    ctx.clip();
+    const sky = ctx.createLinearGradient(0, windowY, 0, windowY + windowH);
+    sky.addColorStop(0, state.room === 2 ? "#26295a" : "#8fe1f2");
+    sky.addColorStop(1, state.room === 2 ? "#9a72c2" : "#fff3c1");
+    ctx.fillStyle = sky;
+    ctx.fillRect(windowX, windowY, windowW, windowH);
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    ctx.beginPath();
+    ctx.arc(windowX + windowW * .72, windowY + windowH * .25, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fillRect(windowX + windowW / 2 - 2, windowY, 4, windowH);
+    ctx.fillRect(windowX, windowY + windowH / 2 - 2, windowW, 4);
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(255,255,255,.18)";
+    roundedRect(width * .68, height * .22, width * .2, height * .1, 20);
+    ctx.fill();
+    ctx.font = "28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(state.room === 2 ? "🌙" : "✨", width * .78, height * .29);
+
+    ctx.fillStyle = room.rug;
+    ctx.beginPath();
+    ctx.ellipse(width * .5, floorY + (height - floorY) * .62, Math.min(width * .3, 210), Math.max(24, height * .055), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.25)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    drawPlant(width * .87, floorY);
+    drawToy(width * .18, floorY + (height - floorY) * .65);
+  }
+
+  function drawPlant(x, floorY) {
+    ctx.fillStyle = "#b56d8e";
+    roundedRect(x - 24, floorY - 4, 48, 40, 8);
+    ctx.fill();
+    ctx.strokeStyle = "#4a9b70";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x, floorY - 4);
+    ctx.lineTo(x, floorY - 55);
+    ctx.moveTo(x, floorY - 24);
+    ctx.lineTo(x - 22, floorY - 42);
+    ctx.moveTo(x, floorY - 34);
+    ctx.lineTo(x + 24, floorY - 54);
+    ctx.stroke();
+    ctx.fillStyle = "#66c68d";
+    for (const [leafX, leafY] of [[x - 22, floorY - 43], [x + 24, floorY - 55], [x, floorY - 58]]) {
+      ctx.beginPath();
+      ctx.ellipse(leafX, leafY, 12, 6, leafX < x ? -.6 : .6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawToy(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(performance.now() / 360) * .08);
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff4d0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.moveTo(-14, -9);
+    ctx.quadraticCurveTo(0, 0, 14, 9);
+    ctx.moveTo(14, -9);
+    ctx.quadraticCurveTo(0, 0, -14, 9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPet(x, y, scale = 1) {
+    const now = performance.now();
+    const bounce = Math.sin(now / 170) * 4 * state.petBounce;
+    const bobY = y + bounce;
+    const radius = Math.min(width * .17, height * .19, 118) * scale;
+    const outfit = outfits[state.outfit];
+    ctx.save();
+    ctx.translate(x, bobY);
+
+    ctx.fillStyle = "rgba(58,30,55,.18)";
+    ctx.beginPath();
+    ctx.ellipse(0, radius * .95, radius * .88, radius * .18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#d980b2";
+    ctx.lineWidth = radius * .17;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(radius * .72, radius * .38);
+    ctx.bezierCurveTo(radius * 1.3, radius * .28, radius * 1.18, -radius * .12, radius * .86, -radius * .08);
+    ctx.stroke();
+    ctx.fillStyle = "#f4a7ca";
+    ctx.beginPath();
+    ctx.arc(radius * .86, -radius * .08, radius * .11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#f8c6df";
+    ctx.beginPath();
+    ctx.ellipse(0, radius * .42, radius * .89, radius * .65, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)";
+    ctx.lineWidth = Math.max(2, radius * .035);
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8c6df";
+    ctx.beginPath();
+    ctx.ellipse(-radius * .56, -radius * .43, radius * .26, radius * .42, -.28, 0, Math.PI * 2);
+    ctx.ellipse(radius * .56, -radius * .43, radius * .26, radius * .42, .28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ed8db8";
+    ctx.beginPath();
+    ctx.ellipse(-radius * .56, -radius * .43, radius * .13, radius * .26, -.28, 0, Math.PI * 2);
+    ctx.ellipse(radius * .56, -radius * .43, radius * .13, radius * .26, .28, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (outfit.color && state.outfit < 3) {
+      ctx.fillStyle = outfit.color;
+      ctx.beginPath();
+      ctx.ellipse(0, radius * .62, radius * .73, radius * .38, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(radius * .73, radius * .75);
+      ctx.quadraticCurveTo(0, radius * 1.04, -radius * .73, radius * .75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.font = `${radius * .18}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("✦", 0, radius * .72);
+    }
+
+    const blink = Math.sin(now / 2300) > .985;
+    ctx.fillStyle = "#4b3152";
+    if (state.expression === "sleep" || state.sleeping || blink) {
+      ctx.strokeStyle = "#4b3152";
+      ctx.lineWidth = Math.max(2, radius * .045);
+      ctx.beginPath();
+      ctx.moveTo(-radius * .37, -radius * .02);
+      ctx.quadraticCurveTo(-radius * .27, radius * .05, -radius * .17, -radius * .02);
+      ctx.moveTo(radius * .17, -radius * .02);
+      ctx.quadraticCurveTo(radius * .27, radius * .05, radius * .37, -radius * .02);
+      ctx.stroke();
+    } else {
+      for (const eyeX of [-radius * .28, radius * .28]) {
+        ctx.beginPath();
+        ctx.ellipse(eyeX, -radius * .04, radius * .075, radius * .105, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(eyeX + radius * .02, -radius * .075, radius * .025, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4b3152";
+      }
+    }
+
+    ctx.fillStyle = "#e9759e";
+    ctx.beginPath();
+    ctx.moveTo(-radius * .07, radius * .11);
+    ctx.quadraticCurveTo(0, radius * .03, radius * .07, radius * .11);
+    ctx.quadraticCurveTo(0, radius * .2, -radius * .07, radius * .11);
+    ctx.fill();
+    ctx.strokeStyle = "#85506c";
+    ctx.lineWidth = Math.max(2, radius * .025);
+    ctx.beginPath();
+    ctx.moveTo(0, radius * .18);
+    if (state.expression === "sad") {
+      ctx.quadraticCurveTo(-radius * .09, radius * .13, -radius * .16, radius * .2);
+      ctx.moveTo(0, radius * .18);
+      ctx.quadraticCurveTo(radius * .09, radius * .13, radius * .16, radius * .2);
+    } else {
+      ctx.quadraticCurveTo(-radius * .09, radius * .29, -radius * .16, radius * .2);
+      ctx.moveTo(0, radius * .18);
+      ctx.quadraticCurveTo(radius * .09, radius * .29, radius * .16, radius * .2);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,126,164,.48)";
+    ctx.beginPath();
+    ctx.ellipse(-radius * .51, radius * .16, radius * .13, radius * .07, 0, 0, Math.PI * 2);
+    ctx.ellipse(radius * .51, radius * .16, radius * .13, radius * .07, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.outfit === 3) {
+      ctx.fillStyle = "#feca57";
+      ctx.beginPath();
+      ctx.moveTo(-radius * .38, -radius * .77);
+      ctx.lineTo(-radius * .27, -radius * 1.08);
+      ctx.lineTo(-radius * .08, -radius * .83);
+      ctx.lineTo(radius * .08, -radius * 1.12);
+      ctx.lineTo(radius * .24, -radius * .82);
+      ctx.lineTo(radius * .38, -radius * .77);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fff0a8";
+      ctx.beginPath();
+      ctx.arc(0, -radius * .88, radius * .055, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawRace() {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#625089");
+    sky.addColorStop(.52, "#f18db6");
+    sky.addColorStop(.53, "#3d3157");
+    sky.addColorStop(1, "#1a1428");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    const roadWidth = Math.min(width * .74, 560);
+    const roadX = (width - roadWidth) / 2;
+    ctx.fillStyle = "#484158";
+    ctx.fillRect(roadX, 0, roadWidth, height);
+    ctx.fillStyle = "#ffb8d4";
+    ctx.fillRect(roadX - 7, 0, 7, height);
+    ctx.fillRect(roadX + roadWidth, 0, 7, height);
+
+    const dashH = 38;
+    const dashGap = 44;
+    const offset = (state.distance * 5) % (dashH + dashGap);
+    ctx.fillStyle = "rgba(255,255,255,.75)";
+    for (let laneLine = 1; laneLine < 3; laneLine++) {
+      const lineX = roadX + roadWidth * laneLine / 3;
+      for (let y = -dashH - dashGap + offset; y < height; y += dashH + dashGap) {
+        ctx.fillRect(lineX - 2, y, 4, dashH);
+      }
+    }
+
+    for (const obstacle of state.obstacles) {
+      const ox = roadX + roadWidth * (obstacle.lane + 1) / 2;
+      ctx.font = `${Math.max(28, roadWidth * .09)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(obstacle.emoji, ox, obstacle.y);
+    }
+
+    const carX = roadX + roadWidth * (.5 + state.lane * .28);
+    const carY = height * .73;
+    ctx.font = `${Math.max(52, Math.min(82, width * .16))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🏎️", carX, carY);
+    ctx.font = "24px sans-serif";
+    ctx.fillText("🐱", carX, carY - 4);
+
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.font = "600 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Управление: кнопки или стрелки клавиатуры", width / 2, height - 108);
+  }
+
+  function render(now) {
+    const delta = state.lastFrame ? Math.min((now - state.lastFrame) / 1000, .05) : 0;
+    state.lastFrame = now;
+    state.petBounce = Math.max(0, state.petBounce - delta * 1.4);
+
+    if (state.mode === "race") {
+      updateRace(delta);
+      drawRace();
+    } else {
+      drawRoom();
+      state.petX += (state.petTargetX - state.petX) * Math.min(1, delta * 3);
+      state.petY += (state.petTargetY - state.petY) * Math.min(1, delta * 3);
+      drawPet(width * state.petX, height * state.petY);
+    }
+    requestAnimationFrame(render);
+  }
+
+  function updateRace(delta) {
+    if (state.keys.left) state.lane = Math.max(-1, state.lane - delta * 2.6);
+    if (state.keys.right) state.lane = Math.min(1, state.lane + delta * 2.6);
+    const targetSpeed = state.keys.gas ? 1 : state.keys.brake ? .18 : .58;
+    state.speed += (targetSpeed - state.speed) * Math.min(1, delta * 2);
+    state.distance += state.speed * delta * 28;
+    obstacleTimer += delta;
+    if (obstacleTimer > 1.1) {
+      obstacleTimer = 0;
+      state.obstacles.push({ lane: [-1, 0, 1][Math.floor(Math.random() * 3)], y: -40, emoji: ["🪨", "🌵", "🧸"][Math.floor(Math.random() * 3)], checked: false });
+    }
+    for (const obstacle of state.obstacles) {
+      obstacle.y += (150 + state.speed * 160) * delta;
+      const carLane = Math.round(state.lane);
+      if (!obstacle.checked && obstacle.y > height * .68 && obstacle.y < height * .8 && obstacle.lane === carLane) {
+        obstacle.checked = true;
+        state.speed = .15;
+        changeStats({ happy: -3 });
+        showToast("Ой! Будь внимательнее на дороге 😸");
+      }
+    }
+    state.obstacles = state.obstacles.filter(item => item.y < height + 60);
+    document.getElementById("race-score").textContent = `Дистанция: ${Math.floor(state.distance)} м`;
+  }
+
+  function openMenu(action) {
+    const menus = {
+      feed: [
+        ["🍎", "Яблоко", { hunger: 10, happy: 2 }],
+        ["🐟", "Рыбка", { hunger: 20, happy: 8 }],
+        ["🍰", "Пирожное", { hunger: 14, happy: 14 }]
+      ],
+      clothes: outfits.map((outfit, index) => ["👕", outfit.name, { outfit: index }]),
+      room: rooms.map((room, index) => ["🏠", room.name, { room: index }])
+    };
+    const options = menus[action];
+    if (!options) return false;
+    submenu.replaceChildren();
+    for (const [emoji, label, value] of options) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "sub-item";
+      button.textContent = `${emoji} ${label}`;
+      button.addEventListener("click", () => {
+        if (action === "feed") {
+          changeStats(value);
+          setExpression("happy");
+          showToast(`Ням-ням! Puzi съел: ${label.toLowerCase()} 😋`);
+        } else if (action === "clothes") {
+          state.outfit = value.outfit;
+          save();
+          setExpression("happy");
+          showToast(`Новый образ: ${label.toLowerCase()} ✨`);
+        } else {
+          state.room = value.room;
+          save();
+          showToast(`Комната: ${label.toLowerCase()} 🏠`);
+        }
+        closeMenu();
+      });
+      submenu.append(button);
+    }
+    submenu.classList.add("open");
+    return true;
+  }
+
+  function closeMenu() {
+    submenu.classList.remove("open");
+    submenu.replaceChildren();
+  }
+
+  function performAction(action) {
+    if (action === "feed" || action === "clothes" || action === "room") {
+      if (submenu.classList.contains("open")) closeMenu();
+      else openMenu(action);
+      return;
+    }
+
+    closeMenu();
+    switch (action) {
+      case "ball":
+        if (state.energy < 8) return showToast("Puzi устал. Дай ему отдохнуть 😴");
+        changeStats({ happy: 12, energy: -8, hunger: -3 });
+        state.petTargetX = .42 + Math.random() * .16;
+        setExpression("happy");
+        showToast("Классно поиграли в мяч! ⚽");
+        break;
+      case "hug":
+        changeStats({ happy: 9 });
+        setExpression("happy");
+        showToast("Puzi довольно мурлычет 🐾");
+        break;
+      case "kiss":
+        changeStats({ happy: 7 });
+        setExpression("happy");
+        showToast("Чмок! Puzi счастлив 💋");
+        break;
+      case "wash":
+        changeStats({ clean: 30, happy: 2, energy: -2 });
+        setExpression("surprised");
+        showToast("Puzi теперь чистый и пушистый 🫧");
+        break;
+      case "toilet":
+        changeStats({ toilet: 35, happy: 2 });
+        setExpression("happy");
+        showToast("Всё в порядке! 🚽");
+        break;
+      case "sleep":
+        state.sleeping = !state.sleeping;
+        if (state.sleeping) {
+          state.expression = "sleep";
+          showToast("Спокойной ночи, Puzi 🌙");
+        } else {
+          state.expression = "happy";
+          changeStats({ energy: 25, happy: 3 });
+          showToast("Доброе утро! Puzi отдохнул ☀️");
+        }
+        save();
+        break;
+      case "race":
+        startRace();
+        break;
+    }
+  }
+
+  function startRace() {
+    state.mode = "race";
+    state.distance = 0;
+    state.speed = .4;
+    state.lane = 0;
+    state.obstacles = [];
+    obstacleTimer = 0;
+    state.keys = { left: false, right: false, gas: false, brake: false };
+    raceUi.classList.add("active");
+    document.getElementById("hud-top").style.display = "none";
+    document.getElementById("dock-bottom").style.display = "none";
+    closeMenu();
+    initAudio();
+    showToast("Поехали! Собирай дистанцию 🚗");
+  }
+
+  function stopRace() {
+    state.mode = "room";
+    state.keys = { left: false, right: false, gas: false, brake: false };
+    raceUi.classList.remove("active");
+    document.getElementById("hud-top").style.display = "flex";
+    document.getElementById("dock-bottom").style.display = "flex";
+    changeStats({ happy: Math.min(10, Math.floor(state.distance / 20)), energy: -Math.min(15, Math.floor(state.distance / 25)) });
+    showToast(`Финиш! Ты проехал ${Math.floor(state.distance)} м 🏁`);
+  }
+
+  function initAudio() {
+    if (!state.musicOn) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!audioContext && !AudioContextClass) {
+      showToast("Браузер не поддерживает звук");
+      return;
+    }
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === "suspended") audioContext.resume();
+    if (!musicTimer) {
+      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
+      let index = 0;
+      musicTimer = setInterval(() => {
+        if (!audioContext || audioContext.state !== "running" || !state.musicOn) return;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = notes[index++ % notes.length];
+        gain.gain.setValueAtTime(.0001, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.035, audioContext.currentTime + .03);
+        gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + .24);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + .25);
+      }, 300);
+    }
+  }
+
+  function toggleMusic() {
+    state.musicOn = !state.musicOn;
+    document.getElementById("btn-music").textContent = state.musicOn ? "🎵" : "🔇";
+    if (state.musicOn) {
+      initAudio();
+      showToast("Музыка включена 🎵");
+    } else {
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+      if (audioContext) audioContext.suspend();
+      showToast("Музыка выключена 🔇");
+    }
+  }
+
+  document.getElementById("start-btn").addEventListener("click", () => {
+    state.playing = true;
+    startScreen.classList.add("hidden");
+    state.petTargetX = .5;
+    state.petTargetY = .68;
+    initAudio();
+  });
+
+  document.getElementById("btn-music").addEventListener("click", toggleMusic);
+  document.getElementById("race-exit").addEventListener("click", stopRace);
+  document.querySelectorAll(".dock-btn").forEach(button => {
+    button.addEventListener("click", () => performAction(button.dataset.action));
+  });
+
+  const controlActions = {
+    "btn-left": "left",
+    "btn-right": "right",
+    "btn-gas": "gas",
+    "btn-brake": "brake"
+  };
+  for (const [id, key] of Object.entries(controlActions)) {
+    const button = document.getElementById(id);
+    const press = event => {
+      event.preventDefault();
+      state.keys[key] = true;
+      button.classList.add("pressed");
+      if (button.setPointerCapture && event.pointerId !== undefined) button.setPointerCapture(event.pointerId);
+    };
+    const release = event => {
+      if (event) event.preventDefault();
+      state.keys[key] = false;
+      button.classList.remove("pressed");
+    };
+    button.addEventListener("pointerdown", press);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+
+  window.addEventListener("keydown", event => {
+    const keyMap = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake" };
+    const key = keyMap[event.key];
+    if (key && state.mode === "race") {
+      event.preventDefault();
+      state.keys[key] = true;
+    }
+    if (event.key === "Escape" && state.mode === "race") stopRace();
+  });
+  window.addEventListener("keyup", event => {
+    const keyMap = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake" };
+    const key = keyMap[event.key];
+    if (key) state.keys[key] = false;
+  });
+
+  canvas.addEventListener("pointerdown", event => {
+    if (state.mode !== "room" || !state.playing) return;
+    const box = canvas.getBoundingClientRect();
+    state.petTargetX = clamp((event.clientX - box.left) / box.width, .2, .8);
+    state.petTargetY = clamp((event.clientY - box.top) / box.height, .48, .74);
+    setExpression("happy", 700);
+  });
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("beforeunload", save);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) save();
+  });
+
+  loadSave();
+  updateHud();
+  resize();
+  setInterval(() => {
+    if (!state.playing) return;
+    if (state.sleeping) {
+      changeStats({ energy: 2, hunger: -0.5, toilet: -0.6 });
+      return;
+    }
+    changeStats({ hunger: -0.35, happy: -0.15, energy: -0.12, clean: -0.12, toilet: -0.22 });
+    if (state.hunger < 20 || state.clean < 20 || state.toilet < 15) {
+      state.expression = "sad";
+    } else if (performance.now() > state.expressionUntil) {
+      state.expression = state.energy < 15 ? "sleep" : "happy";
+    }
+  }, 5000);
+  setInterval(save, 15000);
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
